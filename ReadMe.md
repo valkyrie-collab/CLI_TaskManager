@@ -27,6 +27,6 @@ for (i, (id, content, priority, accomplished)) in tasks.iter().enumerate() {
 ```
 
 # Properties that are need to add -:
-### list of all task -l
-### remove a specific task -r
-### edit existing task -e
+### list of all task -l Done
+### remove a specific task -r Done
+### edit existing task -e Done
