@@ -257,6 +257,7 @@ impl Task {
 
         is_done
     }
+
     pub fn get_accor_to_prio(file_name: &String, log_file: &mut File) -> Vec<Task> {
         let mut file: File = File::open(file_name).unwrap_or_else(|err| {
             Self::add_err_msg(err, log_file);
@@ -281,5 +282,251 @@ impl Task {
     pub fn show_task(&self) {
         println!("\nid: {},\ncontent: {},\npriority: {},\naccomplished: {}\n",
                  &self.id, &self.content, Self::prio_is(&self.priority), self.accomplished);
+    }
+
+    pub fn get_all_tasks(file_name: &String, log_file: &mut File) -> Option<Vec<Task>> {
+        let mut file: File = File::open(file_name).unwrap_or_else(|err| {
+            Self::add_err_msg(err, log_file);
+            process::exit(1);
+        });
+        let mut contents: String = String::new();
+        file.read_to_string(&mut contents).unwrap_or_else(|err| {
+            Self::add_err_msg(err, log_file);
+            process::exit(1);
+        });
+
+        let tasks: Option<Vec<Task>> = match serde_json::from_str(&contents) {
+            Ok(vt) => Some(vt),
+            Err(_) => None
+        };
+
+        if let Some(vt) = &tasks {
+
+            if vt.is_empty() {
+                return None;
+            }
+
+        }
+
+        tasks
+    }
+
+    pub fn remove_single_task(task_id: &String, file_name: &String, log_file: &mut File) -> Done {
+        let mut file: File = File::open(file_name).unwrap_or_else(|err| {
+            Self::add_err_msg(err, log_file);
+            process::exit(1);
+        });
+        let mut contents: String = String::new();
+        file.read_to_string(&mut contents).unwrap_or_else(|err| {
+            Self::add_err_msg(err, log_file);
+            process::exit(1);
+        });
+        let org_tasks: Vec<Task> = serde_json::from_str(&contents).unwrap_or_else(|err| {
+            Self::add_err_msg(Error::from(err), log_file);
+            process::exit(1);
+        });
+
+        if org_tasks.is_empty() {
+            return Done::No;
+        }
+
+        let mut new_tasks: Vec<Task> = Vec::with_capacity(org_tasks.len());
+        let mut is_present: bool = false;
+
+        for t in org_tasks {
+
+            if task_id == &t.id {
+                is_present = true;
+                continue;
+            }
+
+            new_tasks.push(t);
+        }
+
+        file = OpenOptions::new().write(true).truncate(true).open(file_name).unwrap_or_else(|err| {
+            Self::add_err_msg(err, log_file);
+            process::exit(1);
+        });
+        serde_json::to_writer_pretty(file, &new_tasks).unwrap_or_else(|err| {
+            Self::add_err_msg(Error::from(err), log_file);
+            process::exit(1);
+        });
+
+        if is_present {
+            return Done::Yes;
+        }
+
+        Done::No
+    }
+
+    pub fn edit_existing_task(task_id: &String, file_name: &String, log_file: &mut File) -> Done {
+        let mut file: File = File::open(file_name).unwrap_or_else(|err| {
+            Self::add_err_msg(err, log_file);
+            process::exit(1);
+        });
+
+        let mut contents: String = String::new();
+        file.read_to_string(&mut contents).unwrap_or_else(|err| {
+            Self::add_err_msg(err, log_file);
+            process::exit(1);
+        });
+        let mut tasks: Vec<Task> = serde_json::from_str(&contents).unwrap_or_else(|err| {
+            Self::add_err_msg(Error::from(err), log_file);
+            process::exit(1);
+        });
+
+        let mut is_done_visited: bool = true;
+        let mut is_found: bool = false;
+
+        for t in &mut tasks {
+
+            if &t.id == task_id {
+                is_found = true;
+                Self::show_task(t);
+                println!();
+                print!("To update task with id: {}\n\tc to add new content\n\tp change priority\n\ta to change accomplished\n\tEnter your choice: ", &t.id);
+                io::stdout().flush().expect("cannot flush new line");
+
+                let mut choice: [u8; 1] = [0; 1];
+                io::stdin().read_exact(&mut choice).unwrap_or_else(|err| {
+                    Self::add_err_msg(err, log_file);
+                    process::exit(1);
+                });
+                io::stdin().read_line(&mut String::new()).expect("cannot clear new line");
+                println!();
+                let mut ch: char = choice[0] as char;
+
+                if ch == 'C' || ch == 'P' || ch == 'A' {
+                    ch = (97 + (ch as u8 - 65)) as char;
+                }
+
+                loop {
+
+                    match ch {
+                        'c' => {
+                            print!("Enter the new contents: ");
+                            io::stdout().flush().expect("cannot flush new line");
+
+                            let mut contents: String = String::new();
+                            io::stdin().read_line(&mut contents).unwrap_or_else(|err| {
+                                Self::add_err_msg(err, log_file);
+                                process::exit(1);
+                            });
+
+                            t.content = contents.trim().parse().unwrap();
+                        }
+                        'p' => {
+
+                            loop {
+                                print!("Select new priority (H, M or L): ");
+                                io::stdout().flush().unwrap_or_else(|err| {
+                                    Self::add_err_msg(err, log_file);
+                                    process::exit(1);
+                                });
+                                let mut priority: [u8; 1] = [0; 1];
+                                io::stdin().read_exact(&mut priority).unwrap_or_else(|err| {
+                                    Self::add_err_msg(err, log_file);
+                                    process::exit(1);
+                                });
+                                io::stdin().read_line(&mut String::new()).expect("cannot clear new line");
+
+                                let mut is_visited: bool = false;
+
+                                t.priority = if priority[0] == 'h' as u8 || priority[0] == 'H' as u8 {
+                                    is_visited = true;
+                                    Priority::High
+                                } else if priority[0] == 'm' as u8 || priority[0] == 'M' as u8 {
+                                    is_visited = true;
+                                    Priority::Medium
+                                } else if priority[0] == 'l' as u8 || priority[0] == 'L' as u8{
+                                    is_visited = true;
+                                    Priority::Low
+                                } else {
+                                    Priority::Low
+                                };
+
+                                if is_visited {
+                                    break;
+                                } else {
+                                    println!("Select h/H or m/M or l/L only and try again");
+                                };
+
+                            }
+
+                        }
+                        'a' => {
+
+                            loop {
+                                print!("Select accomplished (Y or N): ");
+                                io::stdout().flush().unwrap_or_else(|err| {
+                                    Self::add_err_msg(err, log_file);
+                                    process::exit(1);
+                                });
+                                let mut acc: [u8; 1] = [0; 1];
+                                io::stdin().read_exact(&mut acc).unwrap_or_else(|err| {
+                                    Self::add_err_msg(err, log_file);
+                                    process::exit(1);
+                                });
+                                io::stdin().read_line(&mut String::new()).expect("cannot clear new line");
+
+                                let mut is_visited: bool = false;
+
+                                t.accomplished = if acc[0] == 'y' as u8 || acc[0] == 'Y' as u8 {
+                                    is_visited = true;
+                                    true
+                                } else if acc[0] == 'n' as u8 || acc[0] == 'N' as u8 {
+                                    is_visited = true;
+                                    false
+                                } else {
+                                    false
+                                };
+
+                                if is_visited {
+                                    break;
+                                } else {
+                                    println!("Select Y/n only and try again");
+                                }
+
+                            }
+
+                        }
+                        'd' => {
+                            println!("The program is stopped successfully");
+                            return Done::No;
+                        }
+                        _ => {
+                            is_done_visited = false;
+                            println!("Select c/C or p/P or a/A and try again")
+                        }
+                    }
+
+                    if is_done_visited {
+                        break;
+                    }
+
+                }
+
+            }
+
+            if is_found {
+                break;
+            }
+
+        }
+
+        if !is_found {
+            return Done::No;
+        }
+
+        file = OpenOptions::new().write(true).truncate(true).open(file_name).unwrap_or_else(|err| {
+            Self::add_err_msg(err, log_file);
+            process::exit(1);
+        });
+        serde_json::to_writer_pretty(file, &tasks).unwrap_or_else(|err| {
+            Self::add_err_msg(Error::from(err), log_file);
+            process::exit(1);
+        });
+
+        Done::Yes
     }
 }

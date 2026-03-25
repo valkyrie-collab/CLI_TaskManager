@@ -29,5 +29,5 @@ pub fn clean_file(file_name: &String, log_file: &mut File) {
         process::exit(1);
     });
 
-    println!("Done!");
+    println!("Done! File contents are totally cleared");
 }

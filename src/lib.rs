@@ -63,6 +63,50 @@ pub fn start_file_ops() {
 
     } else if args[2] == "-d" {
         taskmanager::clean_file(&args[1], &mut log_file);
+    } else if args[2] == "-l" {
+        let tasks: Option<Vec<Task>> = Task::get_all_tasks(&args[1], &mut log_file);
+
+        match tasks {
+            None => println!("The file is empty to give any value"),
+            Some(task) => {
+
+                for t in task {
+                    t.show_task();
+                }
+
+            }
+        }
+
+    } else if args[2] == "-r" {
+        print!("Give the task Id: ");
+        io::stdout().flush().expect("cannot remove new line");
+
+        let mut task_id: String = String::new();
+        io::stdin().read_line(&mut task_id).expect("cannot read from the line try again");
+        task_id = task_id.trim().parse().unwrap();
+
+        let is_done: Done = Task::remove_single_task(&task_id, &args[1], &mut log_file);
+
+        if is_done.is_done() {
+            println!("Successfully removed value!");
+        } else {
+            println!("Not Successfully removed value!");
+        }
+    } else if args[2] == "-e" {
+        print!("Give the task Id: ");
+        io::stdout().flush().expect("cannot remove new line");
+
+        let mut task_id: String = String::new();
+        io::stdin().read_line(&mut task_id).expect("cannot read from the line try again");
+        task_id = task_id.trim().parse().unwrap();
+
+        let done: Done = Task::edit_existing_task(&task_id, &args[1], &mut log_file);
+
+        if done.is_done() {
+            println!("Successfully updated value!");
+        } else {
+            println!("Not Successfully updated value!");
+        }
     } else {
         println!("Err: There are only \n\t-c = create\n\t-a = append\n\t-g = get particular task with its id\n\t-u = update the task as accomplished\n\t-p = get data as arranged from high to low priority\n\t-d = clear all content from file");
     }
