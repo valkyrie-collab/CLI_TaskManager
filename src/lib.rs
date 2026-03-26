@@ -108,6 +108,6 @@ pub fn start_file_ops() {
             println!("Not Successfully updated value!");
         }
     } else {
-        println!("Err: There are only \n\t-c = create\n\t-a = append\n\t-g = get particular task with its id\n\t-u = update the task as accomplished\n\t-p = get data as arranged from high to low priority\n\t-d = clear all content from file");
+        println!("Err: There are only \n\t-c = create\n\t-a = append\n\t-g = get particular task with its id\n\t-u = update the task as accomplished\n\t-p = get data as arranged from high to low priority\n\t-l = show all tasks\n\t-r = remove a particular task with id\n\t-e = edit a particular tasks\n\t-d = clear all content from file");
     }
 }
